@@ -1,6 +1,8 @@
 <img src="/images/SketchKit-Full.png" alt="" />
 
 ![Build Status](https://github.com/dogo/SketchKit/workflows/Testing/badge.svg)
+[![Swift Versions](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fdogo%2FSketchKit%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/dogo/SketchKit)
+[![Platforms](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fdogo%2FSketchKit%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/dogo/SketchKit)
 [![codecov](https://codecov.io/gh/dogo/SketchKit/branch/develop/graph/badge.svg)](https://codecov.io/gh/dogo/SketchKit)
 [![Cocoapods compatible](https://img.shields.io/cocoapods/v/SketchKit.svg)](https://cocoapods.org/?q=SketchKit)
 [![SPM compatible](https://img.shields.io/badge/SPM-compatible-brightgreen)](https://swift.org/package-manager)
