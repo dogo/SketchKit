@@ -1,6 +1,9 @@
-#if canImport(UIKit)
 import Testing
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 import SketchKit
 
@@ -17,7 +20,7 @@ struct DimensionAnchorTests {
         fixture.layout.applyConstraint(apply)
 
         if let view = fixture.view {
-            view.layoutIfNeeded()
+            fixture.layoutIfNeeded()
             let size = attribute == .width ? view.frame.width : view.frame.height
             #expect(size == 20, sourceLocation: sourceLocation)
         }
@@ -35,13 +38,13 @@ struct DimensionAnchorTests {
         _ attribute: NSLayoutConstraint.Attribute,
         _ relation: NSLayoutConstraint.Relation,
         sourceLocation: SourceLocation = #_sourceLocation,
-        apply: @MainActor (Constrainable, UIView) -> Void
+        apply: @MainActor (Constrainable, View) -> Void
     ) throws {
         let fixture = LayoutFixture(item)
         let container = fixture.container
-        let target: UIView
+        let target: View
         if item == .view {
-            target = UIView(frame: CGRect(x: 0, y: 0, width: 20, height: 20))
+            target = View(frame: CGRect(x: 0, y: 0, width: 20, height: 20))
             container.addSubview(target)
         } else {
             target = container
@@ -50,18 +53,16 @@ struct DimensionAnchorTests {
         fixture.layout.applyConstraint { apply($0, target) }
 
         if let view = fixture.view {
-            container.layoutIfNeeded()
+            fixture.layoutIfNeeded()
             let size = attribute == .width ? view.frame.width : view.frame.height
             #expect(size == 20, sourceLocation: sourceLocation)
-            #expect(container.constraints.count == 5, sourceLocation: sourceLocation)
-            let width = container.constraints.first { $0.firstAttribute == .width }
-            #expect(width?.constant == 20, sourceLocation: sourceLocation)
-        } else {
-            #expect(container.constraints.count == 1, sourceLocation: sourceLocation)
+            #expect(target.frame.width == 20, sourceLocation: sourceLocation)
         }
-        let anchor = try #require(container.constraints.first { $0.secondAttribute == attribute },
-                                  sourceLocation: sourceLocation)
+        let constraints = fixture.containerConstraints
+        #expect(constraints.count == 1, sourceLocation: sourceLocation)
+        let anchor = try #require(constraints.first, sourceLocation: sourceLocation)
         #expect(anchor.firstAttribute == attribute, sourceLocation: sourceLocation)
+        #expect(anchor.secondAttribute == attribute, sourceLocation: sourceLocation)
         #expect(anchor.relation == relation, sourceLocation: sourceLocation)
         #expect(anchor.isActive, sourceLocation: sourceLocation)
         if item == .view {
@@ -166,14 +167,14 @@ struct DimensionAnchorTests {
     func siblingSetsMinimumWidth() throws {
         let fixture = LayoutFixture(.view)
         let view = try #require(fixture.view)
-        let sibling = UIView(frame: CGRect(x: 0, y: 0, width: 20, height: 20))
+        let sibling = View(frame: CGRect(x: 0, y: 0, width: 20, height: 20))
         fixture.container.addSubview(sibling)
 
         fixture.layout.applyConstraint {
             $0.widthAnchor(greaterThanOrEqualTo: sibling.widthAnchor)
             $0.widthAnchor(equalToConstant: 10, priority: .defaultHigh)
         }
-        view.layoutIfNeeded()
+        fixture.layoutIfNeeded()
 
         #expect(view.constraints.count == 1)
         #expect(view.constraints.first?.constant == 10)
@@ -184,14 +185,14 @@ struct DimensionAnchorTests {
     func siblingSetsMaximumWidth() throws {
         let fixture = LayoutFixture(.view)
         let view = try #require(fixture.view)
-        let sibling = UIView(frame: CGRect(x: 0, y: 0, width: 20, height: 20))
+        let sibling = View(frame: CGRect(x: 0, y: 0, width: 20, height: 20))
         fixture.container.addSubview(sibling)
 
         fixture.layout.applyConstraint {
             $0.widthAnchor(lessThanOrEqualTo: sibling.widthAnchor)
             $0.widthAnchor(equalToConstant: 30, priority: .defaultHigh)
         }
-        view.layoutIfNeeded()
+        fixture.layoutIfNeeded()
 
         #expect(view.constraints.count == 1)
         #expect(view.constraints.first?.constant == 30)
@@ -202,14 +203,14 @@ struct DimensionAnchorTests {
     func siblingSetsMinimumHeight() throws {
         let fixture = LayoutFixture(.view)
         let view = try #require(fixture.view)
-        let sibling = UIView(frame: CGRect(x: 0, y: 0, width: 20, height: 20))
+        let sibling = View(frame: CGRect(x: 0, y: 0, width: 20, height: 20))
         fixture.container.addSubview(sibling)
 
         fixture.layout.applyConstraint {
             $0.heightAnchor(greaterThanOrEqualTo: sibling.heightAnchor)
             $0.heightAnchor(equalToConstant: 10, priority: .defaultHigh)
         }
-        view.layoutIfNeeded()
+        fixture.layoutIfNeeded()
 
         #expect(view.constraints.count == 1)
         #expect(view.constraints.first?.constant == 10)
@@ -220,18 +221,17 @@ struct DimensionAnchorTests {
     func siblingSetsMaximumHeight() throws {
         let fixture = LayoutFixture(.view)
         let view = try #require(fixture.view)
-        let sibling = UIView(frame: CGRect(x: 0, y: 0, width: 20, height: 20))
+        let sibling = View(frame: CGRect(x: 0, y: 0, width: 20, height: 20))
         fixture.container.addSubview(sibling)
 
         fixture.layout.applyConstraint {
             $0.heightAnchor(lessThanOrEqualTo: sibling.heightAnchor)
             $0.heightAnchor(equalToConstant: 30, priority: .defaultHigh)
         }
-        view.layoutIfNeeded()
+        fixture.layoutIfNeeded()
 
         #expect(view.constraints.count == 1)
         #expect(view.constraints.first?.constant == 30)
         #expect(view.frame.height == 20)
     }
 }
-#endif

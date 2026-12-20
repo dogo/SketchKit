@@ -1,6 +1,9 @@
-#if canImport(UIKit)
 import Testing
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 import SketchKit
 
@@ -17,23 +20,25 @@ struct PositionAnchorTests {
         _ attribute: NSLayoutConstraint.Attribute,
         _ relation: NSLayoutConstraint.Relation,
         sourceLocation: SourceLocation = #_sourceLocation,
-        apply: @MainActor (Constrainable, UIView) -> Void
+        apply: @MainActor (Constrainable, View) -> Void
     ) throws {
         let fixture = LayoutFixture(placement == .layoutGuide ? .layoutGuide : .view)
         let container = fixture.container
         let isCenter = attribute == .centerX || attribute == .centerY
-        let target: UIView
+        let target: View
         if isCenter || placement == .layoutGuide {
             target = container
         } else {
-            target = UIView()
+            target = View()
             container.addSubview(target)
         }
 
         fixture.layout.applyConstraint { apply($0, target) }
 
-        let constraint = try #require(container.constraints.first { $0.firstAttribute == attribute },
-                                      sourceLocation: sourceLocation)
+        let constraints = fixture.containerConstraints
+        #expect(constraints.count == 1, sourceLocation: sourceLocation)
+        let constraint = try #require(constraints.first, sourceLocation: sourceLocation)
+        #expect(constraint.firstAttribute == attribute, sourceLocation: sourceLocation)
         #expect(constraint.isActive, sourceLocation: sourceLocation)
         #expect(constraint.constant == 10, sourceLocation: sourceLocation)
         #expect(constraint.relation == relation, sourceLocation: sourceLocation)
@@ -43,8 +48,6 @@ struct PositionAnchorTests {
         } else {
             #expect(constraint.secondItem === target, sourceLocation: sourceLocation)
         }
-        #expect(container.constraints.count == (isCenter && placement == .safeArea ? 5 : 1),
-                sourceLocation: sourceLocation)
     }
 
     @Test(arguments: Placement.allCases)
@@ -207,4 +210,3 @@ struct PositionAnchorTests {
         }
     }
 }
-#endif
