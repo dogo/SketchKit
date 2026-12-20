@@ -4,7 +4,6 @@
 [![Swift Versions](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fdogo%2FSketchKit%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/dogo/SketchKit)
 [![Platforms](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fdogo%2FSketchKit%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/dogo/SketchKit)
 [![codecov](https://codecov.io/gh/dogo/SketchKit/branch/develop/graph/badge.svg)](https://codecov.io/gh/dogo/SketchKit)
-[![Cocoapods compatible](https://img.shields.io/cocoapods/v/SketchKit.svg)](https://cocoapods.org/?q=SketchKit)
 [![SPM compatible](https://img.shields.io/badge/SPM-compatible-brightgreen)](https://swift.org/package-manager)
 [![Carthage compatible](https://img.shields.io/badge/Carthage-compatible-4BC51D.svg?style=flat)](https://github.com/Carthage/Carthage)
 [![License](https://img.shields.io/github/license/dogo/SketchKit.svg)](https://github.com/dogo/SketchKit/blob/develop/LICENSE)
@@ -61,59 +60,41 @@ override func viewDidLoad() {
 
 In the example above, the button will always be anchored to the top of the keyboard, automatically adjusting when the keyboard appears or disappears.
 
-### Safe Area behavior
+The guide anchors to the bottom of the view’s safe area. When the keyboard hides, the button returns to that edge.
 
-By default, the `KeyboardLayoutGuide` aligns your view with the **bottom safe area** when available on iOS 11.0 and later.
-On earlier iOS versions, it falls back to the view’s `bottomAnchor`.
+## Requirements for SketchKit 3
 
-## Requirements
+- Swift 6.0 or later
+- iOS 15+, tvOS 15+ or macOS 12+
 
-- iOS 9.0+ / tvOS 9.0+ / macOS 10.11+
-- Swift 6.0+
+### Upgrading from 2.x
 
-SketchKit runs layout operations on the main actor. If you call `applyConstraint` from a helper outside a view or view controller, mark that helper with `@MainActor`.
+If you installed SketchKit through a Podfile, remove its entry before adding the Swift package. Existing `import SketchKit` statements stay the same.
+
+Layout operations run on the main actor. Mark helpers that configure constraints with `@MainActor` if they run outside a view or view controller. Projects targeting older systems can stay on SketchKit 2.x.
 
 ## Installation
 
-### [CocoaPods](https://cocoapods.org)
+### Swift Package Manager
 
-To integrate SketchKit into your Xcode project using CocoaPods, specify it in your `Podfile`:
+In Xcode, choose **File → Add Package Dependencies** and enter `https://github.com/dogo/SketchKit.git`. Select the SketchKit library for your target.
 
-```ruby
-target '<Your Target Name>' do
-  pod 'SketchKit'
-end
-```
-
-Then, run the following command:
-
-```bash
-$ pod install
-```
-
-### [Swift Package Manager (SPM)](https://swift.org/package-manager)
-
-To add `SketchKit` as a dependency, you have to add it to the `dependencies` of your `Package.swift` file and refer to that dependency in your `target`.
+For a Swift package, add SketchKit to the package and target dependencies in `Package.swift`:
 
 ```swift
+// swift-tools-version: 6.0
 import PackageDescription
+
 let package = Package(
-    name: "<Your Product Name>",
+    name: "MyApp",
+    platforms: [.iOS(.v15), .tvOS(.v15), .macOS(.v12)],
     dependencies: [
-       .package(url: "https://github.com/dogo/SketchKit", .upToNextMajor(from: "1.0.0"))
+        .package(url: "https://github.com/dogo/SketchKit.git", from: "3.0.0")
     ],
     targets: [
-        .target(
-            name: "<Your Target Name>",
-            dependencies: ["SketchKit"]),
+        .target(name: "MyApp", dependencies: ["SketchKit"])
     ]
 )
-```
-
-After adding the dependency, you can fetch the library with:
-
-```bash
-$ swift package resolve
 ```
 
 ### [Carthage](https://github.com/Carthage/Carthage)
@@ -128,12 +109,13 @@ github "dogo/SketchKit"
 
 ```swift
 import SketchKit
+import UIKit
 
 final class MyViewController: UIViewController {
 
     let myView: UIView = {
         let view = UIView(frame: .zero)
-        view.color = .red
+        view.backgroundColor = .red
         return view
     }()
 
