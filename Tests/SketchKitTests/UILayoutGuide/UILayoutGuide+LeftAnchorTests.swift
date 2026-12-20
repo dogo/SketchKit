@@ -11,19 +11,10 @@ import XCTest
 
 @testable import SketchKit
 
+@MainActor
 final class UILayoutGuide_LeftAnchorTests: XCTestCase {
 
-    private var scrollView: UIScrollView!
-
-    override func setUp() {
-        super.setUp()
-        self.scrollView = UIScrollView()
-    }
-
-    override func tearDown() {
-        super.tearDown()
-        self.scrollView = nil
-    }
+    private lazy var scrollView = UIScrollView()
 
     // MARK: - LeftAnchor equalTo
 
@@ -81,12 +72,6 @@ final class UILayoutGuide_LeftAnchorTests: XCTestCase {
         XCTAssertEqual(constraints[0].firstAttribute, .left, "Should be left")
         XCTAssertEqual(constraints[0].relation, .lessThanOrEqual, "Should be lessThanOrEqual")
     }
-
-    static var allTests = [
-        ("testLeftAnchor", testLeftAnchor),
-        ("testLeftAnchorGreaterThanOrEqualTo", testLeftAnchorGreaterThanOrEqualTo),
-        ("testLeftAnchorLessThanOrEqualTo", testLeftAnchorLessThanOrEqualTo)
-    ]
 }
 
 #endif

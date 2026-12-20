@@ -12,20 +12,10 @@ import XCTest
 
 @testable import SketchKit
 
+@MainActor
 final class CenterAnchorTests: XCTestCase {
 
-    private var container: UIView!
-
-    override func setUp() {
-        super.setUp()
-        self.container = UIView()
-    }
-
-    override func tearDown() {
-        super.tearDown()
-        self.container.removeConstraints(self.container.constraints)
-        self.container = nil
-    }
+    private lazy var container = UIView()
 
     // MARK: - CenterXAnchor equalTo
 
@@ -62,11 +52,6 @@ final class CenterAnchorTests: XCTestCase {
         XCTAssertEqual(constraints[0].constant, 10, "Should be 10")
         XCTAssertEqual(constraints[0].relation, .equal, "Should be equal")
     }
-
-    static var allTests = [
-        ("testCenterXAnchor", testCenterXAnchor),
-        ("testCenterXAnchor", testCenterXAnchor)
-    ]
 }
 
 #endif

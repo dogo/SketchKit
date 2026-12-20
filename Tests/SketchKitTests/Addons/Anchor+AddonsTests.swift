@@ -12,19 +12,10 @@ import XCTest
 
 @testable import SketchKit
 
+@MainActor
 final class Anchor_AddonsTests: XCTestCase {
 
-    private var container: UIView!
-
-    override func setUp() {
-        super.setUp()
-        self.container = UIView()
-    }
-
-    override func tearDown() {
-        super.tearDown()
-        self.container = nil
-    }
+    private lazy var container = UIView()
 
     // MARK: - Inset equalTo
 
@@ -85,12 +76,6 @@ final class Anchor_AddonsTests: XCTestCase {
         XCTAssertEqual(constraints[0].secondAttribute, NSLayoutConstraint.Attribute.height, "Should be height")
         XCTAssertEqual(constraints[0].relation, .equal, "Should be equal")
     }
-
-    static var allTests = [
-        ("testInsetWithDefaultParams", testInsetWithDefaultParams),
-        ("testInset", testInset),
-        ("testAspectRadio", testAspectRadio)
-    ]
 }
 
 #endif

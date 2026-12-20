@@ -13,6 +13,7 @@ import UIKit
 #endif
 
 /// Constrainable is an abstraction of Apple layout anchor system
+@MainActor
 public protocol Constrainable {
 
     /// A layout anchor abstraction representing the top edge of the view or layout guide frame.
@@ -66,7 +67,7 @@ extension View: Constrainable {
 extension LayoutGuide: Constrainable {
 
     /// Property to access the SketchKitDSL and be able to applyConstraints
-    public var layout: SketchKitDSL {
+    @MainActor public var layout: SketchKitDSL {
         return SketchKitDSL(constrainable: self)
     }
 }

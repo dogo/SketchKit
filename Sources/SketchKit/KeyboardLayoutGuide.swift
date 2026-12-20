@@ -18,6 +18,7 @@ import UIKit
 /// view-relative-wrong (the original bug) and scene-wrong: in a multi-scene app one scene's
 /// keyboard frame would otherwise leak into another scene's guide. Scenes don't exist before
 /// iOS 13, so those builds fall back to a single slot.
+@MainActor
 final class SKKeyboard {
     static let shared = SKKeyboard()
 

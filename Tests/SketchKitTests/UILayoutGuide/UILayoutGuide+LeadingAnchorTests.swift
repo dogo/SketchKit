@@ -11,19 +11,10 @@ import XCTest
 
 @testable import SketchKit
 
+@MainActor
 final class UILayoutGuide_LeadingAnchorTests: XCTestCase {
 
-    private var scrollView: UIScrollView!
-
-    override func setUp() {
-        super.setUp()
-        self.scrollView = UIScrollView()
-    }
-
-    override func tearDown() {
-        super.tearDown()
-        self.scrollView = nil
-    }
+    private lazy var scrollView = UIScrollView()
 
     // MARK: - LeadingAnchor equalTo
 
@@ -81,12 +72,6 @@ final class UILayoutGuide_LeadingAnchorTests: XCTestCase {
         XCTAssertEqual(constraints[0].firstAttribute, .leading, "Should be leading")
         XCTAssertEqual(constraints[0].relation, .lessThanOrEqual, "Should be lessThanOrEqual")
     }
-
-    static var allTests = [
-        ("testLeadingAnchor", testLeadingAnchor),
-        ("testLeadingAnchorGreaterThanOrEqualTo", testLeadingAnchorGreaterThanOrEqualTo),
-        ("testLeadingAnchorLessThanOrEqualTo", testLeadingAnchorLessThanOrEqualTo)
-    ]
 }
 
 #endif
