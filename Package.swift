@@ -4,7 +4,7 @@ import PackageDescription
 
 let package = Package(
     name: "SketchKit",
-    platforms: [.iOS("9.0"), .tvOS("9.0"), .macOS("10.11")],
+    platforms: [.iOS(.v15), .tvOS(.v15), .macOS(.v12)],
     products: [
         .library(
             name: "SketchKit",

@@ -14,83 +14,53 @@ import UIKit
 
 public extension View {
 
-    /// A layout anchor representing the top edge of the view’s frame considering the SafeArea if available.
+    /// The anchor for the top edge of the view’s safe area.
     var safeTopAnchor: NSLayoutYAxisAnchor {
-        if #available(iOS 11.0, tvOS 11.0, macOS 11.0, *) {
-            return safeAreaLayoutGuide.topAnchor
-        }
-        return topAnchor
+        safeAreaLayoutGuide.topAnchor
     }
 
-    /// A layout anchor representing the bottom edge of the view’s frame considering the SafeArea if available.
+    /// The anchor for the bottom edge of the view’s safe area.
     var safeBottomAnchor: NSLayoutYAxisAnchor {
-        if #available(iOS 11.0, tvOS 11.0, macOS 11.0, *) {
-            return safeAreaLayoutGuide.bottomAnchor
-        }
-        return bottomAnchor
+        safeAreaLayoutGuide.bottomAnchor
     }
 
-    /// A layout anchor representing the leading edge of the view’s frame considering the SafeArea if available.
+    /// The anchor for the leading edge of the view’s safe area.
     var safeLeadingAnchor: NSLayoutXAxisAnchor {
-        if #available(iOS 11.0, tvOS 11.0, macOS 11.0, *) {
-            return safeAreaLayoutGuide.leadingAnchor
-        }
-        return leadingAnchor
+        safeAreaLayoutGuide.leadingAnchor
     }
 
-    /// A layout anchor representing the left edge of the view’s frame considering the SafeArea if available.
+    /// The anchor for the left edge of the view’s safe area.
     var safeLeftAnchor: NSLayoutXAxisAnchor {
-        if #available(iOS 11.0, tvOS 11.0, macOS 11.0, *) {
-            return safeAreaLayoutGuide.leftAnchor
-        }
-        return leftAnchor
+        safeAreaLayoutGuide.leftAnchor
     }
 
-    /// A layout anchor representing the trailing edge of the view’s frame considering the SafeArea if available.
+    /// The anchor for the trailing edge of the view’s safe area.
     var safeTrailingAnchor: NSLayoutXAxisAnchor {
-        if #available(iOS 11.0, tvOS 11.0, macOS 11.0, *) {
-            return safeAreaLayoutGuide.trailingAnchor
-        }
-        return trailingAnchor
+        safeAreaLayoutGuide.trailingAnchor
     }
 
-    /// A layout anchor representing the right edge of the view’s frame considering the SafeArea if available.
+    /// The anchor for the right edge of the view’s safe area.
     var safeRightAnchor: NSLayoutXAxisAnchor {
-        if #available(iOS 11.0, tvOS 11.0, macOS 11.0, *) {
-            return safeAreaLayoutGuide.rightAnchor
-        }
-        return rightAnchor
+        safeAreaLayoutGuide.rightAnchor
     }
 
-    /// A layout anchor representing the horizontal center of the view’s frame considering the SafeArea if available.
+    /// The anchor for the horizontal center of the view’s safe area.
     var safeCenterXAnchor: NSLayoutXAxisAnchor {
-        if #available(iOS 11.0, tvOS 11.0, macOS 11.0, *) {
-            return safeAreaLayoutGuide.centerXAnchor
-        }
-        return centerXAnchor
+        safeAreaLayoutGuide.centerXAnchor
     }
 
-    /// A layout anchor representing the vertical center of the view’s frame considering the SafeArea if available.
+    /// The anchor for the vertical center of the view’s safe area.
     var safeCenterYAnchor: NSLayoutYAxisAnchor {
-        if #available(iOS 11.0, tvOS 11.0, macOS 11.0, *) {
-            return safeAreaLayoutGuide.centerYAnchor
-        }
-        return centerYAnchor
+        safeAreaLayoutGuide.centerYAnchor
     }
 
-    /// A layout anchor representing the width of the view’s frame considering the SafeArea if available.
+    /// The anchor for the width of the view’s safe area.
     var safeWidthAnchor: NSLayoutDimension {
-        if #available(iOS 11.0, tvOS 11.0, macOS 11.0, *) {
-            return safeAreaLayoutGuide.widthAnchor
-        }
-        return widthAnchor
+        safeAreaLayoutGuide.widthAnchor
     }
 
-    /// A layout anchor representing the height of the view’s frame considering the SafeArea if available.
+    /// The anchor for the height of the view’s safe area.
     var safeHeightAnchor: NSLayoutDimension {
-        if #available(iOS 11.0, tvOS 11.0, macOS 11.0, *) {
-            return safeAreaLayoutGuide.heightAnchor
-        }
-        return heightAnchor
+        safeAreaLayoutGuide.heightAnchor
     }
 }

@@ -23,10 +23,10 @@ A clear and concise description of what you expected to happen.
 **Screenshots**
 If applicable, add screenshots to help explain your problem.
 
-**Smartphone (please complete the following information):**
- - Device: [e.g. iPhone7]
- - OS: [e.g. iOS9.0]
- - Version [e.g. 22]
+**Environment**
+ - Device or simulator [e.g. iPhone 17 Pro]
+ - OS [e.g. iOS 26.5]
+ - SketchKit version [e.g. 3.0.0]
 
 **Additional context**
 Add any other context about the problem here.

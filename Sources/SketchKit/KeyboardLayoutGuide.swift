@@ -13,11 +13,8 @@ import UIKit
 /// Caches the last keyboard end frame (screen coordinates) per scene, so a guide attached
 /// while the keyboard is already visible can seed its initial height in `setUp()`.
 ///
-/// The frame is stored per `UIWindowScene`, keyed weakly so entries are purged when a scene
-/// is torn down, instead of in a single global slot. A global value would be both
-/// view-relative-wrong (the original bug) and scene-wrong: in a multi-scene app one scene's
-/// keyboard frame would otherwise leak into another scene's guide. Scenes don't exist before
-/// iOS 13, so those builds fall back to a single slot.
+/// Weak keys let each scene release its cached frame when it closes. Guides that
+/// aren't attached to a window scene share a separate frame.
 @MainActor
 final class SKKeyboard {
     static let shared = SKKeyboard()
@@ -25,12 +22,10 @@ final class SKKeyboard {
     private let framesByScene = NSMapTable<AnyObject, NSValue>(keyOptions: .weakMemory, valueOptions: .strongMemory)
     private var fallbackFrame: CGRect?
 
-    private init() {
-        // Safe singleton pattern
-    }
+    private init() {}
 
-    /// The last keyboard frame seen for `scene`, or `nil` if the keyboard is hidden /
-    /// unobserved for it. Pass `nil` for the pre-iOS 13 / sceneless fallback slot.
+    /// The last keyboard frame for a scene, or `nil` if the keyboard is hidden.
+    /// Pass `nil` for a guide without a window scene.
     func lastKeyboardFrame(for scene: AnyObject?) -> CGRect? {
         guard let scene else { return fallbackFrame }
         return framesByScene.object(forKey: scene)?.cgRectValue
@@ -160,27 +155,16 @@ final class KeyboardLayoutGuide: LayoutGuide {
             return false
         }
 
-        // Ignore keyboards reported on a different screen than the one hosting the guide.
-        if #available(iOS 13.0, *), notificationTargetsForeignScreen(notification) {
-            return false
-        }
-
-        return true
+        return !notificationTargetsForeignScreen(notification)
     }
 
-    /// The scene hosting this guide, used to key the per-scene keyboard cache. `nil` before
-    /// iOS 13 (no scenes) or while the guide isn't in a window.
-    private var owningScene: AnyObject? {
-        if #available(iOS 13.0, *) {
-            return owningView?.window?.windowScene
-        }
-        return nil
+    private var owningScene: UIWindowScene? {
+        owningView?.window?.windowScene
     }
 
-    @available(iOS 13.0, *)
     private func notificationTargetsForeignScreen(_ notification: Notification) -> Bool {
         guard let notificationScreen = notification.object as? UIScreen,
-              let guideScreen = owningView?.window?.windowScene?.screen else {
+              let guideScreen = owningScene?.screen else {
             // No screen to compare against, so fall through and handle the notification.
             return false
         }
@@ -221,13 +205,8 @@ extension UIView {
     func keyboardLayoutGuideHeight(forKeyboardFrame keyboardFrame: CGRect) -> CGFloat {
         let keyboardFrameInView = convertedKeyboardFrame(keyboardFrame)
         let distanceFromBottom = bounds.maxY - keyboardFrameInView.minY
-        var height = max(0.0, min(distanceFromBottom, bounds.height))
-
-        if #available(iOS 11.0, *), height > 0 {
-            height -= safeAreaInsets.bottom
-        }
-
-        return max(0.0, height)
+        let height = min(distanceFromBottom, bounds.height)
+        return max(0, height - safeAreaInsets.bottom)
     }
 
     private func convertedKeyboardFrame(_ keyboardFrame: CGRect) -> CGRect {
