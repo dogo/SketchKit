@@ -1,420 +1,216 @@
 #if os(iOS)
-//
-//  KeyboardLayoutGuideTests.swift
-//  SketchKitTests
-//
-//  Created by Diogo Autilio on 22/09/24.
-//
-
-import XCTest
+import Testing
+import UIKit
 
 @testable import SketchKit
 
 @MainActor
-final class KeyboardLayoutGuideTests: XCTestCase {
+struct KeyboardLayoutGuideTests {
+    private let center = NotificationCenter()
+    private let view = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 640))
+    private let guide: KeyboardLayoutGuide
+    private let keyboardFrame = CGRect(x: 0, y: 424, width: 320, height: 216)
 
-    private var sut: KeyboardLayoutGuide!
-    private var mockView: UIView!
-
-    override func setUp() async throws {
-        mockView = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 640))
-        sut = KeyboardLayoutGuide()
-
-        mockView.addLayoutGuide(sut)
+    init() {
+        guide = KeyboardLayoutGuide(notificationCenter: center)
+        view.addLayoutGuide(guide)
     }
 
-    override func tearDown() async throws {
-        sut = nil
-        mockView = nil
-        SKKeyboard.shared.setLastKeyboardFrame(nil, for: nil)
+    // Stay synchronous on the main actor while the shared scene cache is in use.
+    private func withEmptyCache(for scene: AnyObject? = nil, _ body: () throws -> Void) rethrows {
+        let cache = SKKeyboard.shared
+        let previous = cache.lastKeyboardFrame(for: scene)
+        cache.setLastKeyboardFrame(nil, for: scene)
+        defer { cache.setLastKeyboardFrame(previous, for: scene) }
+        try body()
     }
 
-    func testSetUp_AppliesConstraintsCorrectly() {
-        sut.setUp()
-
-        let heightConstraint = sut.heightConstraint
-        XCTAssertNotNil(heightConstraint, "Height constraint should be applied")
-        XCTAssertEqual(
-            heightConstraint?.constant,
-            0,
-            "Height constraint should start at 0 when no keyboard frame has been cached"
-        )
-
-        XCTAssertTrue(mockView.constraints.contains {
-            $0.firstAnchor == sut.leftAnchor && $0.secondAnchor == mockView.leftAnchor
-        }, "Left constraint should be applied between the layout guide and the owning view")
-
-        XCTAssertTrue(mockView.constraints.contains {
-            $0.firstAnchor == sut.rightAnchor && $0.secondAnchor == mockView.rightAnchor
-        }, "Right constraint should be applied between the layout guide and the owning view")
-
-        XCTAssertNotNil(sut.bottomConstraint, "Bottom constraint should be updated")
-        XCTAssertEqual(
-            sut.bottomConstraint?.firstAnchor,
-            sut.bottomAnchor,
-            "Bottom constraint should anchor to the layout guide's bottomAnchor"
-        )
-        XCTAssertEqual(
-            sut.bottomConstraint?.secondAnchor,
-            mockView.safeBottomAnchor,
-            "Bottom constraint should anchor to the view's safeBottomAnchor"
-        )
-    }
-
-    func testKeyboardLayout_CreatesAndConfiguresGuide() {
-        let view = UIView(frame: mockView.bounds)
-
-        let keyboardLayout = view.keyboardLayout
-
-        XCTAssertTrue(
-            keyboardLayout is KeyboardLayoutGuide,
-            "The public keyboardLayout getter should create a KeyboardLayoutGuide"
-        )
-        XCTAssertEqual(
-            keyboardLayout.identifier,
-            "KeyboardLayoutGuide",
-            "The layout guide should be identifiable for later reuse"
-        )
-        XCTAssertTrue(
-            view.layoutGuides.contains { $0 === keyboardLayout },
-            "The keyboard layout guide should be attached to the view"
-        )
-        XCTAssertNotNil(
-            keyboardLayout.heightConstraint,
-            "The keyboard layout guide should be configured with a height constraint"
-        )
-    }
-
-    func testKeyboardLayout_ReusesExistingGuide() {
-        let view = UIView(frame: mockView.bounds)
-
-        let firstKeyboardLayout = view.keyboardLayout
-        let secondKeyboardLayout = view.keyboardLayout
-
-        XCTAssertIdentical(
-            firstKeyboardLayout,
-            secondKeyboardLayout,
-            "The public keyboardLayout getter should reuse an existing guide"
-        )
-        XCTAssertEqual(
-            view.layoutGuides.filter { $0.identifier == "KeyboardLayoutGuide" }.count,
-            1,
-            "The view should not accumulate duplicate keyboard layout guides"
-        )
-    }
-
-    func testAdjustKeyboardWhenKeyboardWillShow() {
-        sut.setUp()
-
-        XCTAssertEqual(sut.heightConstraint?.constant, 0, "The initial keyboard height should be 0")
-
-        let screenHeight = mockView.bounds.height
-
-        // Simulate the keyboard showing, with a height of 216
-        let keyboardFrame = CGRect(x: 0, y: screenHeight - 216, width: 320, height: 216)
-        let notification = Notification(name: UIResponder.keyboardWillChangeFrameNotification, object: nil, userInfo: [
-            UIResponder.keyboardFrameEndUserInfoKey: NSValue(cgRect: keyboardFrame),
+    private func postFrame(_ frame: CGRect, userInfo: [AnyHashable: Any] = [:]) {
+        var info: [AnyHashable: Any] = [
+            UIResponder.keyboardFrameEndUserInfoKey: NSValue(cgRect: frame),
             UIResponder.keyboardAnimationDurationUserInfoKey: CGFloat(0.25)
-        ])
-
-        NotificationCenter.default.post(notification)
-
-        let expectedHeight = screenHeight - keyboardFrame.minY // Should be 216
-        XCTAssertEqual(
-            SKKeyboard.shared.lastKeyboardFrame(for: nil),
-            keyboardFrame,
-            "SKKeyboard.shared should cache the raw keyboard frame in screen coordinates"
-        )
-
-        XCTAssertEqual(
-            sut.heightConstraint?.constant,
-            expectedHeight,
-            "The height constraint should be properly adjusted based on the keyboard height"
-        )
+        ]
+        info.merge(userInfo) { _, value in value }
+        center.post(name: UIResponder.keyboardWillChangeFrameNotification, object: nil, userInfo: info)
     }
 
-    func testSetUp_RecomputesHeightForOwnView_WhenKeyboardAlreadyVisible() {
-        // The first guide observes the keyboard and caches its frame.
-        sut.setUp()
+    @Test
+    func setupPinsGuideToViewWithZeroInitialHeight() throws {
+        try withEmptyCache {
+            guide.setUp()
 
-        let screenHeight = mockView.bounds.height
-        let keyboardFrame = CGRect(x: 0, y: screenHeight - 216, width: 320, height: 216)
-        let notification = Notification(name: UIResponder.keyboardWillChangeFrameNotification, object: nil, userInfo: [
-            UIResponder.keyboardFrameEndUserInfoKey: NSValue(cgRect: keyboardFrame),
-            UIResponder.keyboardAnimationDurationUserInfoKey: CGFloat(0.25)
-        ])
-        NotificationCenter.default.post(notification)
-
-        XCTAssertEqual(sut.heightConstraint?.constant, 216, "The original guide should reflect the keyboard height for its own view")
-
-        // A second guide attaches to a shorter view *after* the keyboard is already shown.
-        // It must compute its height against its own view, not inherit the first view's 216.
-        let shorterView = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: screenHeight - 100))
-        let secondGuide = KeyboardLayoutGuide()
-        shorterView.addLayoutGuide(secondGuide)
-
-        secondGuide.setUp()
-
-        let expectedShorterHeight = (screenHeight - 100) - keyboardFrame.minY // 116
-        XCTAssertEqual(
-            secondGuide.heightConstraint?.constant,
-            expectedShorterHeight,
-            "A guide attached after the keyboard is shown should recompute against its own owningView"
-        )
-    }
-
-    func testAdjustKeyboard_UsesWindowConversion_WhenViewIsHostedInWindow() {
-        let window = UIWindow(frame: mockView.bounds)
-        window.addSubview(mockView)
-        sut.setUp()
-
-        let screenHeight = mockView.bounds.height
-        let keyboardFrame = CGRect(x: 0, y: screenHeight - 216, width: 320, height: 216)
-        let notification = Notification(name: UIResponder.keyboardWillChangeFrameNotification, object: nil, userInfo: [
-            UIResponder.keyboardFrameEndUserInfoKey: NSValue(cgRect: keyboardFrame),
-            UIResponder.keyboardAnimationDurationUserInfoKey: CGFloat(0.25)
-        ])
-
-        NotificationCenter.default.post(notification)
-
-        let expectedHeight = 216 - mockView.safeAreaInsets.bottom
-        if #available(iOS 13.0, *) {
-            XCTAssertEqual(
-                SKKeyboard.shared.lastKeyboardFrame(for: window.windowScene),
-                keyboardFrame,
-                "The raw keyboard frame should be cached for the hosting scene when the view has a window"
-            )
-            // Don't leak the scene entry into other tests; tearDown only clears the fallback slot.
-            SKKeyboard.shared.setLastKeyboardFrame(nil, for: window.windowScene)
+            let height = try #require(guide.heightConstraint)
+            #expect(height.constant == 0)
+            let constraints = view.constraints
+            #expect(constraints.contains {
+                $0.firstAnchor == guide.leftAnchor && $0.secondAnchor == view.leftAnchor
+            })
+            #expect(constraints.contains {
+                $0.firstAnchor == guide.rightAnchor && $0.secondAnchor == view.rightAnchor
+            })
+            let bottom = try #require(constraints.first { $0.firstAnchor == guide.bottomAnchor })
+            #expect(bottom.isActive)
+            #expect(bottom.secondAnchor == view.safeBottomAnchor)
         }
-        XCTAssertEqual(
-            sut.heightConstraint?.constant,
-            expectedHeight,
-            "The height constraint should reflect the window-converted keyboard intersection"
-        )
     }
 
-    func testAdjustKeyboard_FloatingKeyboard_ComputesHeightFromKeyboardTop() {
-        sut.setUp()
-
-        let screenHeight = mockView.bounds.height
-        // Floating keyboard: its top is 400pt from the bottom of the view, and it does not
-        // extend down to the view's bottom edge.
-        let floatingKeyboardTop = screenHeight - 400
-        let keyboardFrame = CGRect(x: 50, y: floatingKeyboardTop, width: 320, height: 290)
-        let notification = Notification(name: UIResponder.keyboardWillChangeFrameNotification, object: nil, userInfo: [
-            UIResponder.keyboardFrameEndUserInfoKey: NSValue(cgRect: keyboardFrame),
-            UIResponder.keyboardAnimationDurationUserInfoKey: CGFloat(0.25)
-        ])
-
-        NotificationCenter.default.post(notification)
-
-        XCTAssertEqual(
-            SKKeyboard.shared.lastKeyboardFrame(for: nil),
-            keyboardFrame,
-            "The raw floating keyboard frame should be cached in screen coordinates"
-        )
-        XCTAssertEqual(
-            sut.heightConstraint?.constant,
-            400,
-            "The height constraint should lift content above the floating keyboard"
-        )
+    @Test
+    func keyboardLayoutCreatesAndConfiguresGuide() throws {
+        let host = UIView(frame: view.bounds)
+        let layout = try #require(host.keyboardLayout as? KeyboardLayoutGuide)
+        #expect(layout.identifier == "KeyboardLayoutGuide")
+        #expect(host.layoutGuides.contains { $0 === layout })
+        #expect(layout.heightConstraint != nil)
     }
 
-    func testAdjustKeyboardWhenKeyboardWillHide() {
-        sut.setUp()
+    @Test
+    func keyboardLayoutReusesExistingGuide() {
+        let host = UIView(frame: view.bounds)
+        let first = host.keyboardLayout
+        #expect(first === host.keyboardLayout)
+        #expect(host.layoutGuides.filter { $0.identifier == "KeyboardLayoutGuide" }.count == 1)
+    }
 
-        // First show the keyboard so there is a non-zero state to reset.
-        let screenHeight = mockView.bounds.height
-        let keyboardFrame = CGRect(x: 0, y: screenHeight - 216, width: 320, height: 216)
-        let showNotification = Notification(
-            name: UIResponder.keyboardWillChangeFrameNotification,
-            object: nil,
-            userInfo: [
+    @Test
+    func showingKeyboardCachesScreenFrameAndAdjustsHeight() {
+        withEmptyCache {
+            guide.setUp()
+            #expect(guide.heightConstraint?.constant == 0)
+            postFrame(keyboardFrame)
+
+            #expect(SKKeyboard.shared.lastKeyboardFrame(for: nil) == keyboardFrame)
+            #expect(guide.heightConstraint?.constant == 216)
+        }
+    }
+
+    @Test
+    func newlyAttachedGuideRecomputesHeightForItsOwnView() {
+        withEmptyCache {
+            guide.setUp()
+            postFrame(keyboardFrame)
+            #expect(guide.heightConstraint?.constant == 216)
+
+            let shorterView = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 540))
+            let secondGuide = KeyboardLayoutGuide(notificationCenter: center)
+            shorterView.addLayoutGuide(secondGuide)
+            secondGuide.setUp()
+
+            #expect(secondGuide.heightConstraint?.constant == 116)
+        }
+    }
+
+    @Test
+    func windowHostedGuideAccountsForTheBottomSafeArea() {
+        let window = UIWindow(frame: view.bounds)
+        window.addSubview(view)
+        let scene = window.windowScene
+        withEmptyCache(for: scene) {
+            guide.setUp()
+            postFrame(keyboardFrame)
+
+            #expect(SKKeyboard.shared.lastKeyboardFrame(for: scene) == keyboardFrame)
+            #expect(guide.heightConstraint?.constant == 216 - view.safeAreaInsets.bottom)
+        }
+    }
+
+    @Test
+    func floatingKeyboardUsesDistanceToKeyboardTop() {
+        withEmptyCache {
+            guide.setUp()
+            let floatingFrame = CGRect(x: 50, y: 240, width: 320, height: 290)
+            postFrame(floatingFrame)
+
+            #expect(SKKeyboard.shared.lastKeyboardFrame(for: nil) == floatingFrame)
+            #expect(guide.heightConstraint?.constant == 400)
+        }
+    }
+
+    @Test
+    func hidingKeyboardClearsFrameAndResetsHeight() throws {
+        try withEmptyCache {
+            guide.setUp()
+            postFrame(keyboardFrame)
+            try #require(guide.heightConstraint?.constant == 216)
+
+            center.post(name: UIResponder.keyboardWillHideNotification, object: nil, userInfo: [
                 UIResponder.keyboardFrameEndUserInfoKey: NSValue(cgRect: keyboardFrame),
                 UIResponder.keyboardAnimationDurationUserInfoKey: CGFloat(0.25)
-            ]
-        )
-        NotificationCenter.default.post(showNotification)
-        XCTAssertEqual(sut.heightConstraint?.constant, 216, "Precondition: the keyboard should be shown")
+            ])
 
-        let hideNotification = Notification(
-            name: UIResponder.keyboardWillHideNotification,
-            object: nil,
-            userInfo: [
-                UIResponder.keyboardFrameEndUserInfoKey: NSValue(cgRect: keyboardFrame),
+            #expect(SKKeyboard.shared.lastKeyboardFrame(for: nil) == nil)
+            #expect(guide.heightConstraint?.constant == 0)
+        }
+    }
+
+    @Test(arguments: [(true, CGFloat(216)), (false, CGFloat.zero)])
+    func onlyLocalKeyboardsMoveTheGuide(isLocal: Bool, expectedHeight: CGFloat) {
+        withEmptyCache {
+            guide.setUp()
+            postFrame(keyboardFrame, userInfo: [UIResponder.keyboardIsLocalUserInfoKey: isLocal])
+
+            let expectedFrame = isLocal ? keyboardFrame : nil
+            #expect(SKKeyboard.shared.lastKeyboardFrame(for: nil) == expectedFrame)
+            #expect(guide.heightConstraint?.constant == expectedHeight)
+        }
+    }
+
+    @Test
+    func offscreenGuideStillProcessesKeyboardNotifications() {
+        withEmptyCache {
+            // The view intersects its parent but lies outside its grandparent.
+            let grandparent = UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+            let parent = UIView(frame: CGRect(x: 100, y: 100, width: 200, height: 200))
+            grandparent.addSubview(parent)
+            parent.addSubview(view)
+            view.frame = grandparent.bounds
+            guide.setUp()
+            postFrame(keyboardFrame)
+
+            #expect(SKKeyboard.shared.lastKeyboardFrame(for: nil) == keyboardFrame)
+            #expect(guide.heightConstraint != nil)
+        }
+    }
+
+    @Test
+    func missingEndFramePreservesCachedFrameAndHeight() throws {
+        try withEmptyCache {
+            guide.setUp()
+            postFrame(keyboardFrame)
+            try #require(guide.heightConstraint?.constant == 216)
+
+            center.post(name: UIResponder.keyboardWillChangeFrameNotification, object: nil, userInfo: [
                 UIResponder.keyboardAnimationDurationUserInfoKey: CGFloat(0.25)
-            ]
-        )
-        NotificationCenter.default.post(hideNotification)
+            ])
 
-        XCTAssertNil(
-            SKKeyboard.shared.lastKeyboardFrame(for: nil),
-            "The cached keyboard frame should be cleared when the keyboard hides"
-        )
-
-        XCTAssertEqual(
-            sut.heightConstraint?.constant,
-            0,
-            "The height constraint should be reset to 0 when the keyboard hides"
-        )
+            #expect(SKKeyboard.shared.lastKeyboardFrame(for: nil) == keyboardFrame)
+            #expect(guide.heightConstraint?.constant == 216)
+        }
     }
 
-    func testAdjustKeyboard_IgnoresKeyboardFromAnotherApp() {
-        sut.setUp()
-
-        let screenHeight = mockView.bounds.height
-        let keyboardFrame = CGRect(x: 0, y: screenHeight - 216, width: 320, height: 216)
-        // A keyboard belonging to another app sharing the screen (Split View / Slide Over).
-        let notification = Notification(name: UIResponder.keyboardWillChangeFrameNotification, object: nil, userInfo: [
-            UIResponder.keyboardFrameEndUserInfoKey: NSValue(cgRect: keyboardFrame),
-            UIResponder.keyboardAnimationDurationUserInfoKey: CGFloat(0.25),
-            UIResponder.keyboardIsLocalUserInfoKey: false
-        ])
-
-        NotificationCenter.default.post(notification)
-
-        XCTAssertNil(
-            SKKeyboard.shared.lastKeyboardFrame(for: nil),
-            "A non-local keyboard should not update the shared cache"
-        )
-        XCTAssertEqual(
-            sut.heightConstraint?.constant,
-            0,
-            "A keyboard from another app should not move this guide"
-        )
-    }
-
-    func testAdjustKeyboard_HandlesLocalKeyboard() {
-        sut.setUp()
-
-        let screenHeight = mockView.bounds.height
-        let keyboardFrame = CGRect(x: 0, y: screenHeight - 216, width: 320, height: 216)
-        let notification = Notification(name: UIResponder.keyboardWillChangeFrameNotification, object: nil, userInfo: [
-            UIResponder.keyboardFrameEndUserInfoKey: NSValue(cgRect: keyboardFrame),
-            UIResponder.keyboardAnimationDurationUserInfoKey: CGFloat(0.25),
-            UIResponder.keyboardIsLocalUserInfoKey: true
-        ])
-
-        NotificationCenter.default.post(notification)
-
-        XCTAssertEqual(
-            sut.heightConstraint?.constant,
-            216,
-            "A local keyboard should move this guide as usual"
-        )
-    }
-
-    func testAdjustKeyboard_UsesNonAnimatedPath_WhenViewIsOffscreen() {
-        // grandparent (small) -> parent (offset outside grandparent) -> offscreenView.
-        // offscreenView intersects its parent but, converted up to the grandparent, falls
-        // outside it so isVisible() recurses past the parent and returns false, driving
-        // animate() down the UIView.performWithoutAnimation branch.
-        let grandparent = UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
-        let parent = UIView(frame: CGRect(x: 100, y: 100, width: 200, height: 200))
-        let offscreenView = UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
-        grandparent.addSubview(parent)
-        parent.addSubview(offscreenView)
-
-        let guide = KeyboardLayoutGuide()
-        offscreenView.addLayoutGuide(guide)
-        guide.setUp()
-
-        let screenHeight = mockView.bounds.height
-        let keyboardFrame = CGRect(x: 0, y: screenHeight - 216, width: 320, height: 216)
-        let notification = Notification(name: UIResponder.keyboardWillChangeFrameNotification, object: nil, userInfo: [
-            UIResponder.keyboardFrameEndUserInfoKey: NSValue(cgRect: keyboardFrame),
-            UIResponder.keyboardAnimationDurationUserInfoKey: CGFloat(0.25)
-        ])
-
-        NotificationCenter.default.post(notification)
-
-        XCTAssertEqual(
-            SKKeyboard.shared.lastKeyboardFrame(for: nil),
-            keyboardFrame,
-            "An offscreen guide should still process the notification through the non-animated path"
-        )
-        XCTAssertNotNil(
-            guide.heightConstraint,
-            "The offscreen guide should keep a valid height constraint after the notification"
-        )
-    }
-
-    func testAdjustKeyboard_IgnoresFrameChangeWithoutFrameKey() {
-        sut.setUp()
-
-        // Establish a known state with a valid keyboard notification.
-        let screenHeight = mockView.bounds.height
-        let keyboardFrame = CGRect(x: 0, y: screenHeight - 216, width: 320, height: 216)
-        NotificationCenter.default.post(Notification(
-            name: UIResponder.keyboardWillChangeFrameNotification,
-            object: nil,
-            userInfo: [
-                UIResponder.keyboardFrameEndUserInfoKey: NSValue(cgRect: keyboardFrame),
-                UIResponder.keyboardAnimationDurationUserInfoKey: CGFloat(0.25)
-            ]
-        ))
-        XCTAssertEqual(sut.heightConstraint?.constant, 216, "Precondition: the keyboard should be shown")
-
-        // A malformed frame-change notification that lacks the frame key.
-        NotificationCenter.default.post(Notification(
-            name: UIResponder.keyboardWillChangeFrameNotification,
-            object: nil,
-            userInfo: [UIResponder.keyboardAnimationDurationUserInfoKey: CGFloat(0.25)]
-        ))
-
-        XCTAssertEqual(
-            SKKeyboard.shared.lastKeyboardFrame(for: nil),
-            keyboardFrame,
-            "A notification without a frame should leave the cached frame untouched"
-        )
-        XCTAssertEqual(
-            sut.heightConstraint?.constant,
-            216,
-            "A notification without a frame should leave the height untouched"
-        )
-    }
-
-    func testAnimationCurve_TranslatesKeyboardCurveToAnimationOptions() {
+    @Test
+    func animationCurveUsesKeyboardCurveBits() {
         let notification = Notification(
             name: UIResponder.keyboardWillChangeFrameNotification,
-            object: nil,
             userInfo: [UIResponder.keyboardAnimationCurveUserInfoKey: UInt(7)]
         )
-
-        XCTAssertEqual(
-            notification.animationCurve,
-            UIView.AnimationOptions(rawValue: UInt(7) << 16),
-            "The keyboard animation curve should be shifted into the AnimationOptions bit field"
-        )
+        #expect(notification.animationCurve == UIView.AnimationOptions(rawValue: UInt(7) << 16))
     }
 
-    func testAnimationCurve_DefaultsToEaseInOut_WhenAbsent() {
-        let notification = Notification(
-            name: UIResponder.keyboardWillChangeFrameNotification,
-            object: nil,
-            userInfo: nil
-        )
-
-        XCTAssertEqual(
-            notification.animationCurve,
-            .curveEaseInOut,
-            "The animation curve should fall back to easeInOut when the notification omits it"
-        )
+    @Test
+    func missingAnimationCurveDefaultsToEaseInOut() {
+        let notification = Notification(name: UIResponder.keyboardWillChangeFrameNotification)
+        #expect(notification.animationCurve == .curveEaseInOut)
     }
 
-    func testDeinit_RemovesObserversFromInjectedNotificationCenter() throws {
-        let notificationCenter = NotificationCenterSpy()
-        var guide: KeyboardLayoutGuide? = KeyboardLayoutGuide(notificationCenter: notificationCenter)
-        let expectedObserver = try XCTUnwrap(guide.map(ObjectIdentifier.init))
+    @Test
+    func deinitRemovesObserverExactlyOnce() throws {
+        let spy = NotificationCenterSpy()
+        var observedGuide: KeyboardLayoutGuide? = KeyboardLayoutGuide(notificationCenter: spy)
+        let identifier = try #require(observedGuide.map(ObjectIdentifier.init))
 
-        guide = nil
+        observedGuide = nil
 
-        XCTAssertEqual(
-            notificationCenter.removedObservers,
-            [expectedObserver],
-            "The guide should remove itself exactly once from its injected notification center"
-        )
+        #expect(spy.removedObservers == [identifier])
     }
 }
 
