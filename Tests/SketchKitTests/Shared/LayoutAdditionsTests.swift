@@ -1,6 +1,9 @@
-#if canImport(UIKit)
 import Testing
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 import SketchKit
 
@@ -11,16 +14,16 @@ struct LayoutAdditionsTests {
         let fixture = LayoutFixture(item)
         fixture.layout.applyConstraint { $0.inset(to: fixture.container) }
 
-        checkInsets(fixture.container.constraints, constants: [0, 0, 0, 0])
+        checkInsets(fixture.containerConstraints, constants: [0, 0, 0, 0])
     }
 
     @Test(arguments: LayoutItem.allCases)
     func customInsets(_ item: LayoutItem) {
         let fixture = LayoutFixture(item)
-        let insets = UIEdgeInsets(top: 10, left: 20, bottom: 30, right: 40)
+        let insets = EdgeInsets(top: 10, left: 20, bottom: 30, right: 40)
         fixture.layout.applyConstraint { $0.inset(to: fixture.container, withInset: insets) }
 
-        checkInsets(fixture.container.constraints, constants: [10, -30, 20, -40])
+        checkInsets(fixture.containerConstraints, constants: [10, -30, 20, -40])
     }
 
     private func checkInsets(
@@ -47,4 +50,3 @@ struct LayoutAdditionsTests {
         #expect(constraint.isActive)
     }
 }
-#endif

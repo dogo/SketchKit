@@ -7,7 +7,7 @@ import UIKit
 @MainActor
 struct KeyboardLayoutGuideTests {
     private let center = NotificationCenter()
-    private let view = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 640))
+    private let view = LayoutTrackingView(frame: CGRect(x: 0, y: 0, width: 320, height: 640))
     private let guide: KeyboardLayoutGuide
     private let keyboardFrame = CGRect(x: 0, y: 424, width: 320, height: 216)
 
@@ -25,13 +25,13 @@ struct KeyboardLayoutGuideTests {
         try body()
     }
 
-    private func postFrame(_ frame: CGRect, userInfo: [AnyHashable: Any] = [:]) {
+    private func postFrame(_ frame: CGRect, screen: UIScreen? = nil, userInfo: [AnyHashable: Any] = [:]) {
         var info: [AnyHashable: Any] = [
             UIResponder.keyboardFrameEndUserInfoKey: NSValue(cgRect: frame),
             UIResponder.keyboardAnimationDurationUserInfoKey: CGFloat(0.25)
         ]
         info.merge(userInfo) { _, value in value }
-        center.post(name: UIResponder.keyboardWillChangeFrameNotification, object: nil, userInfo: info)
+        center.post(name: UIResponder.keyboardWillChangeFrameNotification, object: screen, userInfo: info)
     }
 
     @Test
@@ -106,10 +106,91 @@ struct KeyboardLayoutGuideTests {
         let scene = window.windowScene
         withEmptyCache(for: scene) {
             guide.setUp()
-            postFrame(keyboardFrame)
+            postFrame(keyboardFrame, screen: scene?.screen)
 
             #expect(SKKeyboard.shared.lastKeyboardFrame(for: scene) == keyboardFrame)
             #expect(guide.heightConstraint?.constant == 216 - view.safeAreaInsets.bottom)
+        }
+    }
+
+    @Test
+    func sceneCachesAreIndependentOfEachOtherAndTheFallback() {
+        withEmptyCache {
+            // The cache keys scenes by object identity, independent of their window hierarchy.
+            let firstScene = NSObject()
+            let secondScene = NSObject()
+            let cache = SKKeyboard.shared
+            defer {
+                cache.setLastKeyboardFrame(nil, for: firstScene)
+                cache.setLastKeyboardFrame(nil, for: secondScene)
+            }
+
+            let secondFrame = keyboardFrame.offsetBy(dx: 0, dy: -50)
+            let fallback = keyboardFrame.offsetBy(dx: 0, dy: 30)
+            cache.setLastKeyboardFrame(fallback, for: nil)
+            cache.setLastKeyboardFrame(keyboardFrame, for: firstScene)
+            #expect(cache.lastKeyboardFrame(for: secondScene) == nil)
+            cache.setLastKeyboardFrame(secondFrame, for: secondScene)
+            #expect(cache.lastKeyboardFrame(for: firstScene) == keyboardFrame)
+
+            cache.setLastKeyboardFrame(nil, for: firstScene)
+            #expect(cache.lastKeyboardFrame(for: firstScene) == nil)
+            #expect(cache.lastKeyboardFrame(for: secondScene) == secondFrame)
+            #expect(cache.lastKeyboardFrame(for: nil) == fallback)
+        }
+    }
+
+    @Test
+    func missingDurationPreservesHeightAndCachedFrame() throws {
+        try withEmptyCache {
+            guide.setUp()
+            postFrame(keyboardFrame)
+            try #require(guide.heightConstraint?.constant == 216)
+
+            center.post(name: UIResponder.keyboardWillChangeFrameNotification, object: nil, userInfo: [
+                UIResponder.keyboardFrameEndUserInfoKey: NSValue(cgRect: keyboardFrame.offsetBy(dx: 0, dy: 100))
+            ])
+
+            #expect(guide.heightConstraint?.constant == 216)
+            #expect(SKKeyboard.shared.lastKeyboardFrame(for: nil) == keyboardFrame)
+        }
+    }
+
+    @Test
+    func zeroDurationUpdatesHeightImmediately() {
+        withEmptyCache {
+            guide.setUp()
+            let initialPasses = view.layoutRequests
+            postFrame(keyboardFrame, userInfo: [UIResponder.keyboardAnimationDurationUserInfoKey: CGFloat.zero])
+
+            #expect(guide.heightConstraint?.constant == 216)
+            #expect(SKKeyboard.shared.lastKeyboardFrame(for: nil) == keyboardFrame)
+            #expect(view.layoutRequests == initialPasses)
+        }
+    }
+
+    @Test
+    func resolvingKeyboardLayoutForNonViewReturnsAnUnattachedGuide() {
+        let layout = UILayoutGuide().layout
+        let resolved = layout.resolveKeyboardLayoutGuide()
+        #expect(resolved.owningView == nil)
+        #expect(resolved.heightConstraint == nil)
+    }
+
+    @Test
+    func detachedGuideCachesFrameUntilAttached() {
+        withEmptyCache {
+            view.removeLayoutGuide(guide)
+            guide.setUp()
+            postFrame(keyboardFrame)
+
+            #expect(guide.owningView == nil)
+            #expect(guide.heightConstraint == nil)
+            #expect(SKKeyboard.shared.lastKeyboardFrame(for: nil) == keyboardFrame)
+
+            view.addLayoutGuide(guide)
+            guide.setUp()
+            #expect(guide.heightConstraint?.constant == 216)
         }
     }
 
@@ -211,6 +292,15 @@ struct KeyboardLayoutGuideTests {
         observedGuide = nil
 
         #expect(spy.removedObservers == [identifier])
+    }
+}
+
+private final class LayoutTrackingView: UIView {
+    private(set) var layoutRequests = 0
+
+    override func layoutIfNeeded() {
+        layoutRequests += 1
+        super.layoutIfNeeded()
     }
 }
 
