@@ -21,10 +21,16 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6.0.3
+        uses: actions/checkout@v7
+
+      - name: Install xcbeautify
+        uses: jdx/mise-action@v5
+        with:
+          install_args: xcbeautify
 
       - name: Emit symbol graphs for every platform
         run: |
+          set -o pipefail
           for entry in \
             "ios:generic/platform=iOS Simulator" \
             "tvos:generic/platform=tvOS Simulator" \
@@ -36,7 +42,8 @@ jobs:
               -scheme SketchKit \
               -destination "$destination" \
               -derivedDataPath ".build/dd-$name" \
-              OTHER_SWIFT_FLAGS="-emit-symbol-graph -emit-symbol-graph-dir $PWD/symbolgraphs/$name -emit-extension-block-symbols"
+              OTHER_SWIFT_FLAGS="-emit-symbol-graph -emit-symbol-graph-dir $PWD/symbolgraphs/$name -emit-extension-block-symbols" \
+              2>&1 | xcbeautify --renderer github-actions
           done
 
       - name: Build static site with DocC
@@ -52,7 +59,7 @@ jobs:
           echo '<script>window.location.href = "/SketchKit/documentation/sketchkit"</script>' > _site/index.html
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v5.0.0
+        uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
@@ -68,4 +75,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v5.0.0
+        uses: actions/deploy-pages@v5

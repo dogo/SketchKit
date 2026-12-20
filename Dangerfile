@@ -1,5 +1,5 @@
 # Warn if PR is a Work in Progress and shouldn't be merged yet
-warn("PR is classed as Work in Progress") if github.pr_title.include?("WIP")
+warn("PR is classed as Work in Progress") if defined?(github) && github.pr_title.include?("WIP")
 
 # Warn if the PR is considered "big" (more than 150 lines of code changed)
 warn("Big PR - #{git.lines_of_code} lines of code") if git.lines_of_code > 150
@@ -8,16 +8,9 @@ warn("Big PR - #{git.lines_of_code} lines of code") if git.lines_of_code > 150
 fail("fdescribe found in tests") if `grep -r fdescribe Tests/ `.length > 1
 fail("fit found in tests") if `grep -r fit Tests/ `.length > 1
 
-# Define a method to handle directory linting
-def lint_directory(directory, config_file)
-  Dir.chdir(directory) do
-    swiftlint.config_file = config_file
-    swiftlint.lint_files(fail_on_error: true)
-  end
+swift_files = (git.added_files + git.modified_files - git.deleted_files).grep(%r{\A(Sources|Tests)/.*\.swift\z})
+unless swift_files.empty?
+  # Use the project version instead of the binary bundled with danger-swiftlint.
+  swiftlint.binary_path = `mise which swiftlint`.strip
+  swiftlint.lint_files(swift_files, fail_on_error: true, additional_swiftlint_args: '--no-cache')
 end
-
-# Lint Sources directory
-lint_directory('Sources', '.swiftlint.yml')
-
-# Lint Tests directory
-lint_directory('Tests', '.swiftlint.yml')
