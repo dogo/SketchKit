@@ -8,6 +8,8 @@ xcuserdata
 ## Build generated
 build/
 DerivedData/
+/IntegrationTests/*.xcodeproj/
+/IntegrationTests/Derived/
 
 ## Various settings
 *.pbxuser

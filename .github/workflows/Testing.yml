@@ -17,6 +17,8 @@ jobs:
 
     env:
       IOS_DESTINATION: platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5
+      IPAD_DESTINATION: platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=26.5
+      TVOS_DESTINATION: platform=tvOS Simulator,name=Apple TV 4K (3rd generation),OS=26.5
       XCODE_VERSION: "26.6"
 
     strategy:
@@ -34,10 +36,10 @@ jobs:
         with:
           xcode-version: ${{ env.XCODE_VERSION }}
 
-      - name: Install SwiftLint and xcbeautify
+      - name: Install SwiftLint, xcbeautify and Tuist
         uses: jdx/mise-action@v5
         with:
-          install_args: swiftlint xcbeautify
+          install_args: swiftlint xcbeautify tuist
 
       - name: Set up Ruby
         if: github.event_name == 'pull_request'
@@ -63,6 +65,24 @@ jobs:
             -sdk iphonesimulator \
             -destination "$IOS_DESTINATION" \
             -enableCodeCoverage YES \
+            test 2>&1 | xcbeautify --renderer github-actions
+
+      - name: Test ${{ matrix.scheme }} on tvOS Simulator
+        run: |
+          set -o pipefail
+          xcodebuild -scheme ${{ matrix.scheme }} \
+            -sdk appletvsimulator \
+            -destination "$TVOS_DESTINATION" \
+            -enableCodeCoverage YES \
+            test 2>&1 | xcbeautify --renderer github-actions
+
+      - name: Test keyboard isolation across iPad scenes
+        run: |
+          set -o pipefail
+          tuist generate --path IntegrationTests --no-open
+          xcodebuild -workspace IntegrationTests/SceneHost.xcworkspace \
+            -scheme SceneHost \
+            -destination "$IPAD_DESTINATION" \
             test 2>&1 | xcbeautify --renderer github-actions
 
       - name: Upload coverage to Codecov
