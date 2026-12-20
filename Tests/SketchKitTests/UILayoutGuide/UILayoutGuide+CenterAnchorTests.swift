@@ -11,19 +11,10 @@ import XCTest
 
 @testable import SketchKit
 
+@MainActor
 final class UILayoutGuide_CenterAnchorTests: XCTestCase {
 
-    private var scrollView: UIScrollView!
-
-    override func setUp() {
-        super.setUp()
-        self.scrollView = UIScrollView()
-    }
-
-    override func tearDown() {
-        super.tearDown()
-        self.scrollView = nil
-    }
+    private lazy var scrollView = UIScrollView()
 
     // MARK: - CenterXAnchor equalTo
 
@@ -62,11 +53,6 @@ final class UILayoutGuide_CenterAnchorTests: XCTestCase {
         XCTAssertEqual(constraints[0].firstAttribute, .centerY, "Should be centerY")
         XCTAssertEqual(constraints[0].relation, .equal, "Should be equal")
     }
-
-    static var allTests = [
-        ("testCenterXAnchor", testCenterXAnchor),
-        ("testCenterXAnchor", testCenterXAnchor)
-    ]
 }
 
 #endif

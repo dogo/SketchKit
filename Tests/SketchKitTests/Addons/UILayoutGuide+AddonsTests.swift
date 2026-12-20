@@ -11,19 +11,10 @@ import XCTest
 
 @testable import SketchKit
 
+@MainActor
 final class UILayoutGuide_AnchorAddonsTests: XCTestCase {
 
-    private var scrollView: UIScrollView!
-
-    override func setUp() {
-        super.setUp()
-        self.scrollView = UIScrollView()
-    }
-
-    override func tearDown() {
-        super.tearDown()
-        self.scrollView = nil
-    }
+    private lazy var scrollView = UIScrollView()
 
     // MARK: - Inset equalTo
 
@@ -92,12 +83,6 @@ final class UILayoutGuide_AnchorAddonsTests: XCTestCase {
         XCTAssertEqual(constraints[0].secondAttribute, .height, "Should be height")
         XCTAssertEqual(constraints[0].relation, .equal, "Should be equal")
     }
-
-    static var allTests = [
-        ("testInsetWithDefaultParams", testInsetWithDefaultParams),
-        ("testInset", testInset),
-        ("testAspectRadio", testAspectRadio)
-    ]
 }
 
 #endif

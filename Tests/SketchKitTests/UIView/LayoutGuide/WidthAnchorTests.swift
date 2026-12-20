@@ -12,19 +12,10 @@ import XCTest
 
 @testable import SketchKit
 
+@MainActor
 final class WidthAnchorTests: XCTestCase {
 
-    private var container: UIView!
-
-    override func setUp() {
-        super.setUp()
-        self.container = UIView()
-    }
-
-    override func tearDown() {
-        super.tearDown()
-        self.container = nil
-    }
+    private lazy var container = UIView()
 
     // MARK: - WidthAnchor equalTo
 
@@ -139,14 +130,6 @@ final class WidthAnchorTests: XCTestCase {
         XCTAssertEqual(constraints[0].constant, 30, "Constant should be 30")
         XCTAssertEqual(viewOne.frame.width, 20, "Should be 20")
     }
-
-    static var allTests = [
-        ("testWidthAnchor", testWidthAnchor),
-        ("testWidthAnchorGreaterThanOrEqualToConstant", testWidthAnchorGreaterThanOrEqualToConstant),
-        ("testWidthAnchorLessThanOrEqualToConstant", testWidthAnchorLessThanOrEqualToConstant),
-        ("testWidthAnchorGreaterThanOrEqualTo", testWidthAnchorGreaterThanOrEqualTo),
-        ("testWidthAnchorLessThanOrEqualTo", testWidthAnchorLessThanOrEqualTo)
-    ]
 }
 
 #endif

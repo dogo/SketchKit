@@ -69,7 +69,9 @@ On earlier iOS versions, it falls back to the view’s `bottomAnchor`.
 ## Requirements
 
 - iOS 9.0+ / tvOS 9.0+ / macOS 10.11+
-- Swift 5.3+
+- Swift 6.0+
+
+SketchKit runs layout operations on the main actor. If you call `applyConstraint` from a helper outside a view or view controller, mark that helper with `@MainActor`.
 
 ## Installation
 

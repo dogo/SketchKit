@@ -12,19 +12,10 @@ import XCTest
 
 @testable import SketchKit
 
+@MainActor
 final class TopAnchorTests: XCTestCase {
 
-    private var container: UIView!
-
-    override func setUp() {
-        super.setUp()
-        self.container = UIView()
-    }
-
-    override func tearDown() {
-        super.tearDown()
-        self.container = nil
-    }
+    private lazy var container = UIView()
 
     // MARK: - TopAnchor equalTo
 
@@ -85,12 +76,6 @@ final class TopAnchorTests: XCTestCase {
         XCTAssertEqual(constraints[0].constant, 10, "Should be 10")
         XCTAssertEqual(constraints[0].relation, .lessThanOrEqual, "Should be lessThanOrEqual")
     }
-
-    static var allTests = [
-        ("testTopAnchor", testTopAnchor),
-        ("testTopAnchorGreaterThanOrEqualTo", testTopAnchorGreaterThanOrEqualTo),
-        ("testTopAnchorLessThanOrEqualTo", testTopAnchorLessThanOrEqualTo)
-    ]
 }
 
 #endif

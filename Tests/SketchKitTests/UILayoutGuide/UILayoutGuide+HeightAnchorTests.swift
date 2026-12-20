@@ -11,19 +11,10 @@ import XCTest
 
 @testable import SketchKit
 
+@MainActor
 final class UILayoutGuide_HeightAnchorTests: XCTestCase {
 
-    private var scrollView: UIScrollView!
-
-    override func setUp() {
-        super.setUp()
-        self.scrollView = UIScrollView()
-    }
-
-    override func tearDown() {
-        super.tearDown()
-        self.scrollView = nil
-    }
+    private lazy var scrollView = UIScrollView()
 
     // MARK: - HeightAnchor equalToConstant
 
@@ -136,15 +127,6 @@ final class UILayoutGuide_HeightAnchorTests: XCTestCase {
         XCTAssertEqual(constraints[0].firstAttribute, .height, "Should be height")
         XCTAssertEqual(constraints[0].relation, .lessThanOrEqual, "Should be lessThanOrEqual")
     }
-
-    static var allTests = [
-        ("testHeightAnchor", testHeightAnchor),
-        ("testHeightAnchorGreaterThanOrEqualToConstant", testHeightAnchorGreaterThanOrEqualToConstant),
-        ("testHeightAnchorLessThanOrEqualToConstant", testHeightAnchorLessThanOrEqualToConstant),
-        ("testHeightAnchorEqualTo", testHeightAnchorEqualTo),
-        ("testHeightAnchorGreaterThanOrEqualTo", testHeightAnchorGreaterThanOrEqualTo),
-        ("testHeightAnchorLessThanOrEqualTo", testHeightAnchorLessThanOrEqualTo)
-    ]
 }
 
 #endif

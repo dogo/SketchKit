@@ -11,19 +11,10 @@ import XCTest
 
 @testable import SketchKit
 
+@MainActor
 final class UILayoutGuide_TopAnchorTests: XCTestCase {
 
-    private var scrollView: UIScrollView!
-
-    override func setUp() {
-        super.setUp()
-        self.scrollView = UIScrollView()
-    }
-
-    override func tearDown() {
-        super.tearDown()
-        self.scrollView = nil
-    }
+    private lazy var scrollView = UIScrollView()
 
     // MARK: - TopAnchor equalTo
 
@@ -78,12 +69,6 @@ final class UILayoutGuide_TopAnchorTests: XCTestCase {
         XCTAssertEqual(constraints[0].firstAttribute, .top, "Should be top")
         XCTAssertEqual(constraints[0].relation, .lessThanOrEqual, "Should be lessThanOrEqual")
     }
-
-    static var allTests = [
-        ("testTopAnchor", testTopAnchor),
-        ("testTopAnchorGreaterThanOrEqualTo", testTopAnchorGreaterThanOrEqualTo),
-        ("testTopAnchorLessThanOrEqualTo", testTopAnchorLessThanOrEqualTo)
-    ]
 }
 
 #endif

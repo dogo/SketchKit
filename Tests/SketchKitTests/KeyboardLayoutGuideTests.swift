@@ -10,24 +10,23 @@ import XCTest
 
 @testable import SketchKit
 
+@MainActor
 final class KeyboardLayoutGuideTests: XCTestCase {
 
     private var sut: KeyboardLayoutGuide!
     private var mockView: UIView!
 
-    override func setUp() {
-        super.setUp()
-        mockView = UIView(frame: UIScreen.main.bounds)
+    override func setUp() async throws {
+        mockView = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 640))
         sut = KeyboardLayoutGuide()
 
         mockView.addLayoutGuide(sut)
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         sut = nil
         mockView = nil
         SKKeyboard.shared.setLastKeyboardFrame(nil, for: nil)
-        super.tearDown()
     }
 
     func testSetUp_AppliesConstraintsCorrectly() {
@@ -63,7 +62,7 @@ final class KeyboardLayoutGuideTests: XCTestCase {
     }
 
     func testKeyboardLayout_CreatesAndConfiguresGuide() {
-        let view = UIView(frame: UIScreen.main.bounds)
+        let view = UIView(frame: mockView.bounds)
 
         let keyboardLayout = view.keyboardLayout
 
@@ -87,13 +86,14 @@ final class KeyboardLayoutGuideTests: XCTestCase {
     }
 
     func testKeyboardLayout_ReusesExistingGuide() {
-        let view = UIView(frame: UIScreen.main.bounds)
+        let view = UIView(frame: mockView.bounds)
 
         let firstKeyboardLayout = view.keyboardLayout
         let secondKeyboardLayout = view.keyboardLayout
 
-        XCTAssertTrue(
-            firstKeyboardLayout === secondKeyboardLayout,
+        XCTAssertIdentical(
+            firstKeyboardLayout,
+            secondKeyboardLayout,
             "The public keyboardLayout getter should reuse an existing guide"
         )
         XCTAssertEqual(
@@ -108,7 +108,7 @@ final class KeyboardLayoutGuideTests: XCTestCase {
 
         XCTAssertEqual(sut.heightConstraint?.constant, 0, "The initial keyboard height should be 0")
 
-        let screenHeight = UIScreen.main.bounds.height
+        let screenHeight = mockView.bounds.height
 
         // Simulate the keyboard showing, with a height of 216
         let keyboardFrame = CGRect(x: 0, y: screenHeight - 216, width: 320, height: 216)
@@ -137,7 +137,7 @@ final class KeyboardLayoutGuideTests: XCTestCase {
         // The first guide observes the keyboard and caches its frame.
         sut.setUp()
 
-        let screenHeight = UIScreen.main.bounds.height
+        let screenHeight = mockView.bounds.height
         let keyboardFrame = CGRect(x: 0, y: screenHeight - 216, width: 320, height: 216)
         let notification = Notification(name: UIResponder.keyboardWillChangeFrameNotification, object: nil, userInfo: [
             UIResponder.keyboardFrameEndUserInfoKey: NSValue(cgRect: keyboardFrame),
@@ -164,11 +164,11 @@ final class KeyboardLayoutGuideTests: XCTestCase {
     }
 
     func testAdjustKeyboard_UsesWindowConversion_WhenViewIsHostedInWindow() {
-        let window = UIWindow(frame: UIScreen.main.bounds)
+        let window = UIWindow(frame: mockView.bounds)
         window.addSubview(mockView)
         sut.setUp()
 
-        let screenHeight = UIScreen.main.bounds.height
+        let screenHeight = mockView.bounds.height
         let keyboardFrame = CGRect(x: 0, y: screenHeight - 216, width: 320, height: 216)
         let notification = Notification(name: UIResponder.keyboardWillChangeFrameNotification, object: nil, userInfo: [
             UIResponder.keyboardFrameEndUserInfoKey: NSValue(cgRect: keyboardFrame),
@@ -197,7 +197,7 @@ final class KeyboardLayoutGuideTests: XCTestCase {
     func testAdjustKeyboard_FloatingKeyboard_ComputesHeightFromKeyboardTop() {
         sut.setUp()
 
-        let screenHeight = UIScreen.main.bounds.height
+        let screenHeight = mockView.bounds.height
         // Floating keyboard: its top is 400pt from the bottom of the view, and it does not
         // extend down to the view's bottom edge.
         let floatingKeyboardTop = screenHeight - 400
@@ -225,7 +225,7 @@ final class KeyboardLayoutGuideTests: XCTestCase {
         sut.setUp()
 
         // First show the keyboard so there is a non-zero state to reset.
-        let screenHeight = UIScreen.main.bounds.height
+        let screenHeight = mockView.bounds.height
         let keyboardFrame = CGRect(x: 0, y: screenHeight - 216, width: 320, height: 216)
         let showNotification = Notification(
             name: UIResponder.keyboardWillChangeFrameNotification,
@@ -263,7 +263,7 @@ final class KeyboardLayoutGuideTests: XCTestCase {
     func testAdjustKeyboard_IgnoresKeyboardFromAnotherApp() {
         sut.setUp()
 
-        let screenHeight = UIScreen.main.bounds.height
+        let screenHeight = mockView.bounds.height
         let keyboardFrame = CGRect(x: 0, y: screenHeight - 216, width: 320, height: 216)
         // A keyboard belonging to another app sharing the screen (Split View / Slide Over).
         let notification = Notification(name: UIResponder.keyboardWillChangeFrameNotification, object: nil, userInfo: [
@@ -288,7 +288,7 @@ final class KeyboardLayoutGuideTests: XCTestCase {
     func testAdjustKeyboard_HandlesLocalKeyboard() {
         sut.setUp()
 
-        let screenHeight = UIScreen.main.bounds.height
+        let screenHeight = mockView.bounds.height
         let keyboardFrame = CGRect(x: 0, y: screenHeight - 216, width: 320, height: 216)
         let notification = Notification(name: UIResponder.keyboardWillChangeFrameNotification, object: nil, userInfo: [
             UIResponder.keyboardFrameEndUserInfoKey: NSValue(cgRect: keyboardFrame),
@@ -320,7 +320,7 @@ final class KeyboardLayoutGuideTests: XCTestCase {
         offscreenView.addLayoutGuide(guide)
         guide.setUp()
 
-        let screenHeight = UIScreen.main.bounds.height
+        let screenHeight = mockView.bounds.height
         let keyboardFrame = CGRect(x: 0, y: screenHeight - 216, width: 320, height: 216)
         let notification = Notification(name: UIResponder.keyboardWillChangeFrameNotification, object: nil, userInfo: [
             UIResponder.keyboardFrameEndUserInfoKey: NSValue(cgRect: keyboardFrame),
@@ -344,7 +344,7 @@ final class KeyboardLayoutGuideTests: XCTestCase {
         sut.setUp()
 
         // Establish a known state with a valid keyboard notification.
-        let screenHeight = UIScreen.main.bounds.height
+        let screenHeight = mockView.bounds.height
         let keyboardFrame = CGRect(x: 0, y: screenHeight - 216, width: 320, height: 216)
         NotificationCenter.default.post(Notification(
             name: UIResponder.keyboardWillChangeFrameNotification,
@@ -403,37 +403,35 @@ final class KeyboardLayoutGuideTests: XCTestCase {
         )
     }
 
-    func testDeinit_RemovesObserversFromInjectedNotificationCenter() {
+    func testDeinit_RemovesObserversFromInjectedNotificationCenter() throws {
         let notificationCenter = NotificationCenterSpy()
         var guide: KeyboardLayoutGuide? = KeyboardLayoutGuide(notificationCenter: notificationCenter)
-        let expectedObserverIdentifier = guide.map { ObjectIdentifier($0) }
+        let expectedObserver = try XCTUnwrap(guide.map(ObjectIdentifier.init))
 
         guide = nil
 
         XCTAssertEqual(
-            notificationCenter.removeObserverCallCount,
-            1,
-            "The guide should remove itself from its injected notification center"
-        )
-        XCTAssertEqual(
-            notificationCenter.removedObserverIdentifier,
-            expectedObserverIdentifier,
-            "The removed observer should be the deallocated guide"
+            notificationCenter.removedObservers,
+            [expectedObserver],
+            "The guide should remove itself exactly once from its injected notification center"
         )
     }
 }
 
-private final class NotificationCenterSpy: NotificationCenter {
+// NotificationCenter requires subclasses to restate its conformance. The lock
+// protects every access to the spy's only mutable state.
+private final class NotificationCenterSpy: NotificationCenter, @unchecked Sendable {
 
-    private(set) var removeObserverCallCount = 0
-    private(set) var removedObserverIdentifier: ObjectIdentifier?
+    private let lock = NSLock()
+    private var observers: [ObjectIdentifier] = []
+
+    var removedObservers: [ObjectIdentifier] {
+        lock.withLock { observers }
+    }
 
     override func removeObserver(_ observer: Any) {
-        removeObserverCallCount += 1
-
-        if let observer = observer as? AnyObject {
-            removedObserverIdentifier = ObjectIdentifier(observer)
-        }
+        let identifier = ObjectIdentifier(observer as AnyObject)
+        lock.withLock { observers.append(identifier) }
 
         super.removeObserver(observer)
     }

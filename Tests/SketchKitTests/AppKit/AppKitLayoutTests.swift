@@ -4,27 +4,14 @@ import XCTest
 
 @testable import SketchKit
 
+@MainActor
 final class AppKitLayoutTests: XCTestCase {
 
-    private var container: View!
-    private var child: View!
-
-    override func setUp() {
-        super.setUp()
-
-        container = View(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
-        child = View(frame: .zero)
-        container.addSubview(child)
-    }
-
-    override func tearDown() {
-        child = nil
-        container = nil
-
-        super.tearDown()
-    }
-
     func testViewLayoutAppliesConstraintsAndDisablesAutoresizingMask() {
+        let container = View(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
+        let child = View(frame: .zero)
+        container.addSubview(child)
+
         var topConstraint: NSLayoutConstraint?
         var leadingConstraint: NSLayoutConstraint?
 
@@ -41,6 +28,7 @@ final class AppKitLayoutTests: XCTestCase {
     }
 
     func testLayoutGuideLayoutAppliesConstraints() {
+        let container = View()
         let layoutGuide = LayoutGuide()
         container.addLayoutGuide(layoutGuide)
 

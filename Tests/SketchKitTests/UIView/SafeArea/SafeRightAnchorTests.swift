@@ -12,19 +12,10 @@ import XCTest
 @testable import SketchKit
 
 @available(iOS 11.0, tvOS 11.0, *)
+@MainActor
 final class SafeRightAnchorTests: XCTestCase {
 
-    private var container: UIView!
-
-    override func setUp() {
-        super.setUp()
-        self.container = UIView()
-    }
-
-    override func tearDown() {
-        super.tearDown()
-        self.container = nil
-    }
+    private lazy var container = UIView()
 
     // MARK: - RightAnchor safeArea equalTo
 
@@ -85,12 +76,6 @@ final class SafeRightAnchorTests: XCTestCase {
         XCTAssertEqual(constraints[0].constant, 10, "Should be 10")
         XCTAssertEqual(constraints[0].relation, .lessThanOrEqual, "Should be lessThanOrEqual")
     }
-
-    static var allTests = [
-        ("testSafeRightAnchor", testSafeRightAnchor),
-        ("testSafeRightAnchorGreaterThanOrEqualTo", testSafeRightAnchorGreaterThanOrEqualTo),
-        ("testSafeRightAnchorLessThanOrEqualTo", testSafeRightAnchorLessThanOrEqualTo)
-    ]
 }
 
 #endif

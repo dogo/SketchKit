@@ -38,7 +38,8 @@ public typealias EdgeInsets = UIEdgeInsets
 
 #endif
 
-/// SketchKitDSL
+/// Applies constraints to a view or layout guide on the main actor.
+@MainActor
 public class SketchKitDSL {
 
     private let constrainable: Constrainable
@@ -49,11 +50,9 @@ public class SketchKitDSL {
 
     /// Apply all the constraints to a UIView or UILayoutGuide using SketchKitDSL
     /// - Parameter block: Block with all constraints to be applied to the current layoutGuide.
-    public func applyConstraint(_ block: ((Constrainable) -> Void)) {
-        if constrainable is View {
-            (constrainable as? View)?.translatesAutoresizingMaskIntoConstraints = false
-        }
-        block(self.constrainable)
+    public func applyConstraint(_ block: @MainActor (Constrainable) -> Void) {
+        (constrainable as? View)?.translatesAutoresizingMaskIntoConstraints = false
+        block(constrainable)
     }
 
 #if os(iOS)

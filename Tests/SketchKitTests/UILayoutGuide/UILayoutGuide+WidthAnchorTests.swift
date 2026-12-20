@@ -11,19 +11,10 @@ import XCTest
 
 @testable import SketchKit
 
+@MainActor
 final class UILayoutGuide_WidthAnchorTests: XCTestCase {
 
-    private var scrollView: UIScrollView!
-
-    override func setUp() {
-        super.setUp()
-        self.scrollView = UIScrollView()
-    }
-
-    override func tearDown() {
-        super.tearDown()
-        self.scrollView = nil
-    }
+    private lazy var scrollView = UIScrollView()
 
     // MARK: - WidthAnchor equalTo
 
@@ -136,15 +127,6 @@ final class UILayoutGuide_WidthAnchorTests: XCTestCase {
         XCTAssertEqual(constraints[0].firstAttribute, .width, "Should be width")
         XCTAssertEqual(constraints[0].relation, .lessThanOrEqual, "Should be lessThanOrEqual")
     }
-
-    static var allTests = [
-        ("testWidthAnchor", testWidthAnchor),
-        ("testWidthAnchorGreaterThanOrEqualToConstant", testWidthAnchorGreaterThanOrEqualToConstant),
-        ("testWidthAnchorLessThanOrEqualToConstant", testWidthAnchorLessThanOrEqualToConstant),
-        ("testWidthAnchorEqualTo", testWidthAnchorEqualTo),
-        ("testWidthAnchorGreaterThanOrEqualTo", testWidthAnchorGreaterThanOrEqualTo),
-        ("testWidthAnchorLessThanOrEqualTo", testWidthAnchorLessThanOrEqualTo)
-    ]
 }
 
 #endif
